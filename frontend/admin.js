@@ -1,16 +1,15 @@
-async function checkAdminApiStatus() {
-  const status = document.querySelector('#admin-api-status');
-  if (!status) return;
-
+async function check(url, elementId, okText, errorText) {
+  const element = document.querySelector('#' + elementId);
+  if (!element) return;
   try {
-    const response = await fetch('/health', { headers: { Accept: 'application/json' } });
+    const response = await fetch(url, { headers: { Accept: 'application/json' } });
     if (!response.ok) throw new Error('HTTP ' + response.status);
     const data = await response.json();
-    status.textContent = data.status === 'ok' ? 'Работает' : 'Есть проблема';
+    element.textContent = data.status === 'ok' ? okText : errorText;
   } catch (error) {
-    status.textContent = 'API недоступен';
-    console.error('Admin API health check failed:', error);
+    element.textContent = errorText;
+    console.error(url + ' check failed:', error);
   }
 }
-
-checkAdminApiStatus();
+check('/health', 'admin-api-status', 'Работает', 'API недоступен');
+check('/health/db', 'admin-db-status', 'Подключена', 'База данных недоступна');
