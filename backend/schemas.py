@@ -27,6 +27,10 @@ class ReportCreate(BaseModel):
     user_id: int | None = None
 
 
+class ReportStatusUpdate(BaseModel):
+    status: ReportStatus
+
+
 class ReportRead(ReportCreate):
     model_config = ConfigDict(from_attributes=True)
 
