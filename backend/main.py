@@ -8,6 +8,7 @@ from sqlalchemy import text
 from sqlalchemy.exc import SQLAlchemyError
 
 from backend.database import engine
+from backend.routes.reports import router as reports_router
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 FRONTEND_DIR = BASE_DIR / "frontend"
@@ -17,7 +18,7 @@ UPLOADS_DIR.mkdir(parents=True, exist_ok=True)
 
 app = FastAPI(
     title="Trash Report API",
-    version="0.3.0",
+    version="0.4.0",
     description="API учебного проекта «Сообщение о проблемной мусорке».",
 )
 
@@ -30,6 +31,7 @@ app.add_middleware(
 )
 
 app.mount("/static", StaticFiles(directory=FRONTEND_DIR), name="static")
+app.include_router(reports_router)
 
 
 @app.get("/", include_in_schema=False)
