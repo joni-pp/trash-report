@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Административная панель Trash Report">
+  <title>Trash Report — администратор</title>
+  <link rel="stylesheet" href="/static/styles.css">
+</head>
+<body>
+  <main class="page-shell">
+    <section class="hero-card">
+      <span class="eyebrow">TRASH REPORT / ADMIN</span>
+      <h1>Панель администратора</h1>
+      <p class="lead">Базовый экран подготовлен. Управление сообщениями будет подключено в следующих блоках.</p>
+
+      <div class="admin-grid">
+        <article class="info-card">
+          <h2>Состояние API</h2>
+          <p id="admin-api-status">Проверяем…</p>
+        </article>
+        <article class="info-card">
+          <h2>Следующий этап</h2>
+          <p>Подключение PostgreSQL и моделей сообщений о проблемах.</p>
+        </article>
+      </div>
+
+      <a class="button button-secondary" href="/">← На главную</a>
+    </section>
+  </main>
+
+  <script src="/static/admin.js" defer></script>
+</body>
+</html>

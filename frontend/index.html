@@ -3,14 +3,31 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Сообщение о проблемной мусорке</title>
-  <link rel="stylesheet" href="./styles.css">
+  <meta name="description" content="Сообщение о проблемной мусорке">
+  <title>Trash Report — сообщение о проблеме</title>
+  <link rel="stylesheet" href="/static/styles.css">
 </head>
 <body>
-  <main class="container">
-    <h1>Сообщение о проблемной мусорке</h1>
-    <p>Проект находится в разработке. Пользовательский интерфейс будет реализован в следующих блоках.</p>
-    <div class="status">Блок 1: базовая структура проекта создана.</div>
+  <main class="page-shell">
+    <section class="hero-card">
+      <span class="eyebrow">TRASH REPORT</span>
+      <h1>Сообщение о проблемной мусорке</h1>
+      <p class="lead">
+        Сервис для регистрации мест, где переполнены контейнеры или требуется уборка.
+      </p>
+
+      <div class="actions">
+        <a class="button button-primary" href="/admin">Открыть панель администратора</a>
+        <a class="button button-secondary" href="/docs">API-документация</a>
+      </div>
+
+      <div class="status-card" id="api-status" aria-live="polite">
+        <span class="status-dot" aria-hidden="true"></span>
+        <span>Проверяем состояние сервера…</span>
+      </div>
+    </section>
   </main>
+
+  <script src="/static/app.js" defer></script>
 </body>
 </html>
