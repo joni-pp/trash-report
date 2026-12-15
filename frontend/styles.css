@@ -1,0 +1,8 @@
+:root {
+  font-family: Arial, sans-serif;
+  color: #202124;
+  background: #f5f7fa;
+}
+body { margin: 0; }
+.container { max-width: 900px; margin: 80px auto; padding: 32px; background: #fff; border-radius: 16px; box-shadow: 0 8px 30px rgba(0,0,0,.08); }
+.status { margin-top: 24px; padding: 16px; border-radius: 10px; background: #eef6ee; }
