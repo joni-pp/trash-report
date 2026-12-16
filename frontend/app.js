@@ -91,20 +91,38 @@ function validatePhotos(files) {
   return '';
 }
 
+function getLocation() {
+  return window.trashReportMap?.getSelectedLocation?.() || null;
+}
+
 async function submitReport(event) {
   event.preventDefault();
 
   const form = event.currentTarget;
   const description = document.querySelector('#description');
+  const address = document.querySelector('#address');
   const photosInput = document.querySelector('#photos');
   const submitButton = document.querySelector('#submit-button');
 
-  if (!description || !photosInput || !submitButton) return;
+  if (!description || !address || !photosInput || !submitButton) return;
 
   const text = description.value.trim();
   if (text.length < 10 || text.length > 2000) {
     showFormMessage('Описание должно содержать от 10 до 2000 символов.', 'error');
     description.focus();
+    return;
+  }
+
+  const location = getLocation();
+  if (!location) {
+    showFormMessage('Укажите место на карте или определите его автоматически.', 'error');
+    return;
+  }
+
+  const addressText = address.value.trim();
+  if (addressText.length < 3 || addressText.length > 255) {
+    showFormMessage('Укажите корректный адрес.', 'error');
+    address.focus();
     return;
   }
 
@@ -127,9 +145,9 @@ async function submitReport(event) {
       body: JSON.stringify({
         title: 'Проблемная мусорка',
         description: text,
-        address: 'Местоположение будет указано на карте',
-        latitude: 0,
-        longitude: 0
+        address: addressText,
+        latitude: location.latitude,
+        longitude: location.longitude
       })
     });
 
@@ -157,6 +175,13 @@ async function submitReport(event) {
     form.reset();
     updateDescriptionCounter();
     renderPhotoPreview();
+    window.trashReportMap?.clearSelectedLocation?.();
+
+    const locationMessage = document.querySelector('#location-message');
+    if (locationMessage) {
+      locationMessage.textContent = 'Нажмите на карту, чтобы указать место.';
+      locationMessage.className = 'form-message';
+    }
   } catch (error) {
     if (reportId !== null) {
       try {
