@@ -242,6 +242,16 @@ def test_report_multiple_photo_upload(tmp_path, monkeypatch):
             ],
         )
         assert too_many.status_code == 400
+
+        cumulative_limit = client.post(
+            f"/api/reports/{report_id}/photos",
+            files=[
+                ("files", ("four.png", make_image_bytes(), "image/png")),
+                ("files", ("five.png", make_image_bytes(), "image/png")),
+                ("files", ("six.png", make_image_bytes(), "image/png")),
+            ],
+        )
+        assert cumulative_limit.status_code == 400
     finally:
         app.dependency_overrides.pop(get_db, None)
         session.close()
