@@ -9,14 +9,57 @@
 </head>
 <body>
   <main class="page-shell">
-    <section class="hero-card">
+    <section class="hero-card report-card">
       <span class="eyebrow">TRASH REPORT</span>
-      <h1>Сообщение о проблемной мусорке</h1>
-      <p class="lead">Сервис для регистрации мест, где переполнены контейнеры или требуется уборка.</p>
+      <h1>Сообщить о проблемной мусорке</h1>
+      <p class="lead">
+        Опишите проблему и приложите фотографии. Место на карте будет добавлено в следующем блоке.
+      </p>
+
+      <form id="report-form" class="report-form" novalidate>
+        <div class="form-field">
+          <label for="description">Описание проблемы</label>
+          <textarea
+            id="description"
+            name="description"
+            minlength="10"
+            maxlength="2000"
+            rows="8"
+            placeholder="Например: контейнеры переполнены, рядом скопился мусор."
+            required
+          ></textarea>
+          <div class="field-meta">
+            <span>От 10 до 2000 символов</span>
+            <span id="description-count">0 / 2000</span>
+          </div>
+        </div>
+
+        <div class="form-field">
+          <label for="photos">Фотографии</label>
+          <input
+            id="photos"
+            name="photos"
+            type="file"
+            accept="image/jpeg,image/png,image/webp"
+            multiple
+            required
+          >
+          <small>Выберите от 1 до 5 фотографий. JPEG, PNG или WEBP, до 10 МБ каждая.</small>
+          <div id="photo-preview" class="photo-preview" aria-live="polite"></div>
+        </div>
+
+        <div id="form-message" class="form-message" aria-live="polite"></div>
+
+        <button id="submit-button" class="button button-primary submit-button" type="submit">
+          Отправить заявку
+        </button>
+      </form>
+
       <div class="actions">
-        <a class="button button-primary" href="/admin">Открыть панель администратора</a>
+        <a class="button button-secondary" href="/admin">Открыть панель администратора</a>
         <a class="button button-secondary" href="/docs">API-документация</a>
       </div>
+
       <div class="status-card" id="api-status" aria-live="polite">
         <span class="status-dot" aria-hidden="true"></span>
         <span>Проверяем состояние сервера…</span>

@@ -5,7 +5,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from backend.database import get_db
-from backend.models import Report, ReportStatus, User
+from backend.models import Report, ReportPhoto, ReportStatus, User
 from backend.schemas import ReportCreate, ReportRead, ReportStatusUpdate
 from backend.services.image_service import ImageProcessingError, save_processed_image
 
@@ -13,6 +13,14 @@ router = APIRouter(prefix="/api/reports", tags=["reports"])
 
 BASE_DIR = Path(__file__).resolve().parents[2]
 UPLOADS_DIR = BASE_DIR / "uploads"
+
+
+def _delete_report_files(report: Report) -> None:
+    paths = report.photo_paths
+    for photo_path in paths:
+        photo_file = BASE_DIR / photo_path.lstrip("/")
+        if photo_file.is_file() and photo_file.parent == UPLOADS_DIR:
+            photo_file.unlink()
 
 
 @router.post("", response_model=ReportRead, status_code=status.HTTP_201_CREATED)
@@ -96,16 +104,47 @@ async def upload_report_photo(
     return report
 
 
+@router.post("/{report_id}/photos", response_model=ReportRead)
+async def upload_report_photos(
+    report_id: int,
+    files: list[UploadFile] = File(...),
+    db: Session = Depends(get_db),
+) -> Report:
+    report = db.get(Report, report_id)
+    if report is None:
+        raise HTTPException(status_code=404, detail="Сообщение не найдено")
+
+    if not 1 <= len(files) <= 5:
+        raise HTTPException(status_code=400, detail="Можно загрузить от 1 до 5 фотографий")
+    if len(report.photos) + len(files) > 5:
+        raise HTTPException(status_code=400, detail="У сообщения может быть не более 5 фотографий")
+
+    processed_paths: list[Path] = []
+    try:
+        for upload in files:
+            content = await upload.read()
+            filename = save_processed_image(content, UPLOADS_DIR)
+            processed_paths.append(UPLOADS_DIR / filename)
+    except ImageProcessingError as exc:
+        for path in processed_paths:
+            if path.is_file() and path.parent == UPLOADS_DIR:
+                path.unlink()
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+    report.photos.extend(
+        ReportPhoto(path=f"/uploads/{path.name}") for path in processed_paths
+    )
+    db.commit()
+    db.refresh(report)
+    return report
+
+
 @router.delete("/{report_id}", status_code=status.HTTP_204_NO_CONTENT)
 def delete_report(report_id: int, db: Session = Depends(get_db)) -> None:
     report = db.get(Report, report_id)
     if report is None:
         raise HTTPException(status_code=404, detail="Сообщение не найдено")
 
-    if report.photo_path:
-        photo_file = BASE_DIR / report.photo_path.lstrip("/")
-        if photo_file.is_file() and photo_file.parent == UPLOADS_DIR:
-            photo_file.unlink()
-
+    _delete_report_files(report)
     db.delete(report)
     db.commit()

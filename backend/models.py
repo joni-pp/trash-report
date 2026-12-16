@@ -51,3 +51,30 @@ class Report(Base):
     )
 
     user: Mapped[User | None] = relationship(back_populates="reports")
+    photos: Mapped[list["ReportPhoto"]] = relationship(
+        back_populates="report",
+        cascade="all, delete-orphan",
+        order_by="ReportPhoto.id",
+    )
+
+    @property
+    def photo_paths(self) -> list[str]:
+        paths = [photo.path for photo in self.photos]
+        if self.photo_path:
+            paths.insert(0, self.photo_path)
+        return paths
+
+
+class ReportPhoto(Base):
+    __tablename__ = "report_photos"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    report_id: Mapped[int] = mapped_column(
+        ForeignKey("reports.id", ondelete="CASCADE"), nullable=False, index=True
+    )
+    path: Mapped[str] = mapped_column(String(500), nullable=False)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), server_default=func.now(), nullable=False
+    )
+
+    report: Mapped[Report] = relationship(back_populates="photos")

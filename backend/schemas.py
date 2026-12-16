@@ -19,7 +19,7 @@ class UserRead(UserCreate):
 
 class ReportCreate(BaseModel):
     title: str = Field(min_length=3, max_length=120)
-    description: str = Field(min_length=5, max_length=5000)
+    description: str = Field(min_length=10, max_length=2000)
     address: str = Field(min_length=3, max_length=255)
     latitude: float = Field(ge=-90, le=90)
     longitude: float = Field(ge=-180, le=180)
@@ -38,3 +38,4 @@ class ReportRead(ReportCreate):
     status: ReportStatus
     created_at: datetime
     updated_at: datetime
+    photo_paths: list[str] = Field(default_factory=list)

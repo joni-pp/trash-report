@@ -190,6 +190,73 @@ def test_image_service_rejects_invalid_and_oversized_content(tmp_path):
         raise AssertionError("Oversized content was accepted")
 
 
+def test_report_multiple_photo_upload(tmp_path, monkeypatch):
+    import backend.routes.reports as reports_routes
+
+    monkeypatch.setattr(reports_routes, "UPLOADS_DIR", tmp_path)
+
+    engine = make_test_engine()
+    Base.metadata.create_all(engine)
+    session = Session(engine)
+    app.dependency_overrides[get_db] = lambda: session
+    client = TestClient(app)
+
+    try:
+        created = client.post(
+            "/api/reports",
+            json={
+                "title": "Несколько фотографий",
+                "description": "Нужно проверить несколько фотографий места.",
+                "address": "ул. Фото, 10",
+                "latitude": 45,
+                "longitude": 39,
+            },
+        )
+        assert created.status_code == 201
+        report_id = created.json()["id"]
+
+        uploaded = client.post(
+            f"/api/reports/{report_id}/photos",
+            files=[
+                ("files", ("one.png", make_image_bytes(), "image/png")),
+                ("files", ("two.webp", make_image_bytes("WEBP"), "image/webp")),
+                ("files", ("three.jpg", make_image_bytes("JPEG"), "image/jpeg")),
+            ],
+        )
+        assert uploaded.status_code == 200
+        photo_paths = uploaded.json()["photo_paths"]
+        assert len(photo_paths) == 3
+
+        for photo_path in photo_paths:
+            assert (tmp_path / photo_path.rsplit("/", 1)[-1]).is_file()
+
+        too_many = client.post(
+            f"/api/reports/{report_id}/photos",
+            files=[
+                ("files", ("one.png", make_image_bytes(), "image/png")),
+                ("files", ("two.png", make_image_bytes(), "image/png")),
+                ("files", ("three.png", make_image_bytes(), "image/png")),
+                ("files", ("four.png", make_image_bytes(), "image/png")),
+                ("files", ("five.png", make_image_bytes(), "image/png")),
+                ("files", ("six.png", make_image_bytes(), "image/png")),
+            ],
+        )
+        assert too_many.status_code == 400
+
+        cumulative_limit = client.post(
+            f"/api/reports/{report_id}/photos",
+            files=[
+                ("files", ("four.png", make_image_bytes(), "image/png")),
+                ("files", ("five.png", make_image_bytes(), "image/png")),
+                ("files", ("six.png", make_image_bytes(), "image/png")),
+            ],
+        )
+        assert cumulative_limit.status_code == 400
+    finally:
+        app.dependency_overrides.pop(get_db, None)
+        session.close()
+
+
 def test_report_photo_upload_and_replacement(tmp_path, monkeypatch):
     import backend.routes.reports as reports_routes
 
@@ -282,6 +349,7 @@ def test_project_files_exist():
         root / "frontend" / "admin.html",
         root / "frontend" / "styles.css",
         root / "frontend" / "app.js",
+        root / "backend" / "routes" / "reports.py",
         root / "frontend" / "admin.js",
     ]
     assert all(path.is_file() for path in required)
