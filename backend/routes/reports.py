@@ -116,6 +116,8 @@ async def upload_report_photos(
 
     if not 1 <= len(files) <= 5:
         raise HTTPException(status_code=400, detail="Можно загрузить от 1 до 5 фотографий")
+    if len(report.photos) + len(files) > 5:
+        raise HTTPException(status_code=400, detail="У сообщения может быть не более 5 фотографий")
 
     processed_paths: list[Path] = []
     try:
