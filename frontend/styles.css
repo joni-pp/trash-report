@@ -50,10 +50,45 @@ h2 { margin: 0 0 8px; font-size: 20px; }
 .form-message.error { color: #b42318; }
 .form-message.pending { color: #526174; }
 .submit-button { width: fit-content; min-width: 220px; }
+
+/* Admin panel */
+.admin-page { width: min(1180px, 100%); }
+.admin-header { display: flex; align-items: flex-start; justify-content: space-between; gap: 24px; }
+.admin-header .button { flex: 0 0 auto; }
+.admin-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.stat-card { display: grid; gap: 8px; }
+.stat-label { color: #68778a; font-size: 13px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; }
+.stat-card strong { font-size: 34px; line-height: 1; }
+.admin-section { margin-top: 40px; }
+.section-heading { display: flex; align-items: end; justify-content: space-between; gap: 16px; margin-bottom: 14px; }
+.section-heading .eyebrow { margin-bottom: 6px; }
+.section-heading h2 { margin: 0; }
+.section-status { color: #68778a; font-size: 13px; }
+.admin-map { height: 480px; }
+.reports-list { display: grid; gap: 14px; }
+.report-item { padding: 20px; border: 1px solid #dfe5ec; border-radius: 14px; background: #fff; }
+.report-item-header { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+.report-item h3 { margin: 0; font-size: 18px; }
+.report-item > p { margin: 12px 0 16px; color: #526174; line-height: 1.5; }
+.report-status { display: inline-flex; align-items: center; min-height: 28px; padding: 4px 10px; border-radius: 999px; background: #eef2f6; color: #526174; font-size: 12px; font-weight: 700; }
+.status-new { background: #e8f5e9; color: #26753a; }
+.status-in_progress { background: #fff4d6; color: #8a5a00; }
+.status-resolved { background: #e5f3ff; color: #145a86; }
+.status-rejected { background: #fdecec; color: #a61b1b; }
+.report-meta { display: grid; grid-template-columns: 110px minmax(0, 1fr); gap: 7px 12px; margin: 0; }
+.report-meta dt { color: #68778a; font-size: 13px; }
+.report-meta dd { margin: 0; min-width: 0; overflow-wrap: anywhere; }
+.report-item-actions { display: flex; justify-content: flex-end; margin-top: 18px; }
+.empty-state { margin: 0; padding: 28px; border: 1px dashed #cfd7e2; border-radius: 14px; color: #68778a; text-align: center; }
+.error-text { color: #b42318; }
+
 @media (max-width: 760px) {
   .photo-preview { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .field-heading { align-items: stretch; flex-direction: column; }
   .compact-button { width: 100%; }
+  .admin-header { flex-direction: column; }
+  .admin-header .button { width: 100%; }
+  .admin-map { height: 360px; }
 }
 @media (max-width: 640px) {
   .admin-grid { grid-template-columns: 1fr; }
@@ -62,4 +97,10 @@ h2 { margin: 0 0 8px; font-size: 20px; }
   .field-meta { flex-direction: column; gap: 4px; }
   .coordinates-grid { grid-template-columns: 1fr; }
   .map { height: 320px; }
+  .admin-stats { grid-template-columns: 1fr; }
+  .section-heading { align-items: flex-start; flex-direction: column; }
+  .report-item-header { align-items: flex-start; flex-direction: column; }
+  .report-item-actions .button { width: 100%; }
+  .report-meta { grid-template-columns: 1fr; gap: 2px; }
+  .report-meta dt { margin-top: 8px; }
 }
