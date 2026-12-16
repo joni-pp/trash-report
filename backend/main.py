@@ -18,7 +18,7 @@ UPLOADS_DIR.mkdir(parents=True, exist_ok=True)
 
 app = FastAPI(
     title="Trash Report API",
-    version="0.4.0",
+    version="0.5.0",
     description="API учебного проекта «Сообщение о проблемной мусорке».",
 )
 
@@ -31,6 +31,7 @@ app.add_middleware(
 )
 
 app.mount("/static", StaticFiles(directory=FRONTEND_DIR), name="static")
+app.mount("/uploads", StaticFiles(directory=UPLOADS_DIR), name="uploads")
 app.include_router(reports_router)
 
 

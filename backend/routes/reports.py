@@ -1,12 +1,18 @@
-from fastapi import APIRouter, Depends, HTTPException, Query, status
+from pathlib import Path
+
+from fastapi import APIRouter, Depends, File, HTTPException, Query, UploadFile, status
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from backend.database import get_db
 from backend.models import Report, ReportStatus, User
 from backend.schemas import ReportCreate, ReportRead, ReportStatusUpdate
+from backend.services.image_service import ImageProcessingError, save_processed_image
 
 router = APIRouter(prefix="/api/reports", tags=["reports"])
+
+BASE_DIR = Path(__file__).resolve().parents[2]
+UPLOADS_DIR = BASE_DIR / "uploads"
 
 
 @router.post("", response_model=ReportRead, status_code=status.HTTP_201_CREATED)
@@ -61,11 +67,45 @@ def update_report_status(
     return report
 
 
+@router.post("/{report_id}/photo", response_model=ReportRead)
+async def upload_report_photo(
+    report_id: int,
+    file: UploadFile = File(...),
+    db: Session = Depends(get_db),
+) -> Report:
+    report = db.get(Report, report_id)
+    if report is None:
+        raise HTTPException(status_code=404, detail="Сообщение не найдено")
+
+    content = await file.read()
+    try:
+        filename = save_processed_image(content, UPLOADS_DIR)
+    except ImageProcessingError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+
+    old_photo = report.photo_path
+    report.photo_path = f"/uploads/{filename}"
+    db.commit()
+    db.refresh(report)
+
+    if old_photo:
+        old_file = BASE_DIR / old_photo.lstrip("/")
+        if old_file.is_file() and old_file.parent == UPLOADS_DIR:
+            old_file.unlink()
+
+    return report
+
+
 @router.delete("/{report_id}", status_code=status.HTTP_204_NO_CONTENT)
 def delete_report(report_id: int, db: Session = Depends(get_db)) -> None:
     report = db.get(Report, report_id)
     if report is None:
         raise HTTPException(status_code=404, detail="Сообщение не найдено")
+
+    if report.photo_path:
+        photo_file = BASE_DIR / report.photo_path.lstrip("/")
+        if photo_file.is_file() and photo_file.parent == UPLOADS_DIR:
+            photo_file.unlink()
 
     db.delete(report)
     db.commit()

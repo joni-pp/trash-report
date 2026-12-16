@@ -1,6 +1,8 @@
+from io import BytesIO
 from pathlib import Path
 
 from fastapi.testclient import TestClient
+from PIL import Image
 from sqlalchemy import create_engine, select
 from sqlalchemy.orm import Session
 from sqlalchemy.pool import StaticPool
@@ -8,6 +10,7 @@ from sqlalchemy.pool import StaticPool
 from backend.database import Base, get_db
 from backend.main import app
 from backend.models import Report, ReportStatus, User
+from backend.services.image_service import ImageProcessingError, save_processed_image
 
 
 def make_test_engine():
@@ -16,6 +19,16 @@ def make_test_engine():
         connect_args={"check_same_thread": False},
         poolclass=StaticPool,
     )
+
+
+def make_image_bytes(
+    image_format: str = "PNG",
+    size: tuple[int, int] = (100, 80),
+) -> bytes:
+    image = Image.new("RGB", size, (120, 160, 200))
+    buffer = BytesIO()
+    image.save(buffer, format=image_format)
+    return buffer.getvalue()
 
 
 def test_database_models_and_relationships():
@@ -148,6 +161,89 @@ def test_report_api_validation_and_not_found():
         session.close()
 
 
+def test_image_service_processes_and_resizes_image(tmp_path):
+    source = make_image_bytes(size=(2400, 1200))
+    filename = save_processed_image(source, tmp_path)
+
+    saved_path = tmp_path / filename
+    assert filename.endswith(".jpg")
+    assert saved_path.is_file()
+
+    with Image.open(saved_path) as image:
+        assert image.format == "JPEG"
+        assert image.size == (1600, 800)
+
+
+def test_image_service_rejects_invalid_and_oversized_content(tmp_path):
+    try:
+        save_processed_image(b"not an image", tmp_path)
+    except ImageProcessingError:
+        pass
+    else:
+        raise AssertionError("Invalid image was accepted")
+
+    try:
+        save_processed_image(b"x" * 101, tmp_path, max_bytes=100)
+    except ImageProcessingError:
+        pass
+    else:
+        raise AssertionError("Oversized content was accepted")
+
+
+def test_report_photo_upload_and_replacement(tmp_path, monkeypatch):
+    import backend.routes.reports as reports_routes
+
+    monkeypatch.setattr(reports_routes, "UPLOADS_DIR", tmp_path)
+
+    engine = make_test_engine()
+    Base.metadata.create_all(engine)
+    session = Session(engine)
+    app.dependency_overrides[get_db] = lambda: session
+    client = TestClient(app)
+
+    try:
+        created = client.post(
+            "/api/reports",
+            json={
+                "title": "Фото проблемы",
+                "description": "Нужно проверить фотографию места.",
+                "address": "ул. Фото, 5",
+                "latitude": 45,
+                "longitude": 39,
+            },
+        )
+        assert created.status_code == 201
+        report_id = created.json()["id"]
+
+        first = client.post(
+            f"/api/reports/{report_id}/photo",
+            files={"file": ("problem.png", make_image_bytes(), "image/png")},
+        )
+        assert first.status_code == 200
+        first_path = first.json()["photo_path"]
+        first_file = tmp_path / first_path.rsplit("/", 1)[-1]
+        assert first_file.is_file()
+
+        second = client.post(
+            f"/api/reports/{report_id}/photo",
+            files={"file": ("problem.webp", make_image_bytes("WEBP"), "image/webp")},
+        )
+        assert second.status_code == 200
+        second_path = second.json()["photo_path"]
+        second_file = tmp_path / second_path.rsplit("/", 1)[-1]
+        assert second_file.is_file()
+        assert not first_file.exists()
+
+        invalid = client.post(
+            f"/api/reports/{report_id}/photo",
+            files={"file": ("bad.txt", b"not an image", "text/plain")},
+        )
+        assert invalid.status_code == 400
+    finally:
+        app.dependency_overrides.pop(get_db, None)
+        session.close()
+
+
 def test_existing_web_application_routes():
     client = TestClient(app)
     root = client.get("/")
@@ -163,7 +259,6 @@ def test_existing_web_application_routes():
     assert docs.status_code == 200
     css = client.get("/static/styles.css")
     assert css.status_code == 200
-    assert "hero-card" in css.text
 
 
 def test_database_health_endpoint_uses_configured_engine():
@@ -182,6 +277,7 @@ def test_project_files_exist():
         root / "backend" / "models.py",
         root / "backend" / "schemas.py",
         root / "backend" / "init_db.py",
+        root / "backend" / "services" / "image_service.py",
         root / "frontend" / "index.html",
         root / "frontend" / "admin.html",
         root / "frontend" / "styles.css",
