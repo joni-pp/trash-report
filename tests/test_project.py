@@ -349,6 +349,7 @@ def test_project_files_exist():
         root / "frontend" / "admin.html",
         root / "frontend" / "styles.css",
         root / "frontend" / "app.js",
+        root / "frontend" / "map.js",
         root / "backend" / "routes" / "reports.py",
         root / "frontend" / "admin.js",
     ]
