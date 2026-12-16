@@ -5,21 +5,68 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="description" content="Административная панель Trash Report">
   <title>Trash Report — администратор</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
   <link rel="stylesheet" href="/static/styles.css">
 </head>
 <body>
   <main class="page-shell">
-    <section class="hero-card">
-      <span class="eyebrow">TRASH REPORT / ADMIN</span>
-      <h1>Панель администратора</h1>
-      <p class="lead">Базовый экран подготовлен. Управление сообщениями будет подключено в следующих блоках.</p>
-      <div class="admin-grid">
-        <article class="info-card"><h2>Состояние API</h2><p id="admin-api-status">Проверяем…</p></article>
-        <article class="info-card"><h2>База данных</h2><p id="admin-db-status">Проверяем…</p></article>
+    <section class="hero-card report-card admin-page">
+      <div class="admin-header">
+        <div>
+          <span class="eyebrow">TRASH REPORT / ADMIN</span>
+          <h1>Панель администратора</h1>
+          <p class="lead">Просмотр всех поступивших сообщений о проблемных местах и их расположения на карте.</p>
+        </div>
+        <a class="button button-secondary" href="/">← На главную</a>
       </div>
-      <a class="button button-secondary" href="/">← На главную</a>
+
+      <div class="admin-grid admin-stats">
+        <article class="info-card stat-card">
+          <span class="stat-label">Всего заявок</span>
+          <strong id="reports-total">—</strong>
+        </article>
+        <article class="info-card stat-card">
+          <span class="stat-label">Новых заявок</span>
+          <strong id="reports-new">—</strong>
+        </article>
+      </div>
+
+      <div class="admin-grid">
+        <article class="info-card">
+          <h2>Состояние API</h2>
+          <p id="admin-api-status">Проверяем…</p>
+        </article>
+        <article class="info-card">
+          <h2>База данных</h2>
+          <p id="admin-db-status">Проверяем…</p>
+        </article>
+      </div>
+
+      <section class="admin-section">
+        <div class="section-heading">
+          <div>
+            <span class="eyebrow">LOCATION</span>
+            <h2>Карта заявок</h2>
+          </div>
+          <span id="map-status" class="section-status">Загружаем…</span>
+        </div>
+        <div id="admin-map" class="map admin-map" role="application" aria-label="Карта заявок"></div>
+      </section>
+
+      <section class="admin-section">
+        <div class="section-heading">
+          <div>
+            <span class="eyebrow">REPORTS</span>
+            <h2>Список заявок</h2>
+          </div>
+          <span id="reports-status" class="section-status">Загружаем…</span>
+        </div>
+        <div id="reports-list" class="reports-list" aria-live="polite"></div>
+      </section>
     </section>
   </main>
+
+  <script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9coq0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
   <script src="/static/admin.js" defer></script>
 </body>
 </html>
