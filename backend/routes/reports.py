@@ -1,6 +1,7 @@
 from pathlib import Path
 
-from fastapi import APIRouter, Depends, File, HTTPException, UploadFile, status
+from fastapi import APIRouter, Depends, File, HTTPException, Query, UploadFile, status
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from backend.database import get_db
@@ -28,14 +29,12 @@ def create_report(payload: ReportCreate, db: Session = Depends(get_db)) -> Repor
 
 @router.get("", response_model=list[ReportRead])
 def list_reports(
-    status_filter: ReportStatus | None = None,
-    user_id: int | None = None,
-    limit: int = 50,
-    offset: int = 0,
+    status_filter: ReportStatus | None = Query(default=None, alias="status"),
+    user_id: int | None = Query(default=None, ge=1),
+    limit: int = Query(default=50, ge=1, le=100),
+    offset: int = Query(default=0, ge=0),
     db: Session = Depends(get_db),
 ) -> list[Report]:
-    from sqlalchemy import select
-
     query = select(Report).order_by(Report.created_at.desc(), Report.id.desc())
     if status_filter is not None:
         query = query.where(Report.status == status_filter)
