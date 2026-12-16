@@ -3,23 +3,62 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="description" content="Административная панель Trash Report">
-  <title>Trash Report — администратор</title>
+  <title>Администрирование — Trash Report</title>
   <link rel="stylesheet" href="/static/styles.css">
 </head>
 <body>
-  <main class="page-shell">
-    <section class="hero-card">
-      <span class="eyebrow">TRASH REPORT / ADMIN</span>
-      <h1>Панель администратора</h1>
-      <p class="lead">Базовый экран подготовлен. Управление сообщениями будет подключено в следующих блоках.</p>
-      <div class="admin-grid">
-        <article class="info-card"><h2>Состояние API</h2><p id="admin-api-status">Проверяем…</p></article>
-        <article class="info-card"><h2>База данных</h2><p id="admin-db-status">Проверяем…</p></article>
+  <main class="admin-container">
+    <header class="admin-header">
+      <div>
+        <p class="eyebrow">TRASH REPORT</p>
+        <h1>Административная панель</h1>
+        <p class="muted">Контроль поступивших сообщений о проблемных местах.</p>
       </div>
-      <a class="button button-secondary" href="/">← На главную</a>
+      <button id="refresh" class="button button-primary">Обновить</button>
+    </header>
+
+    <section class="stats" aria-label="Статистика заявок">
+      <article class="stat-card"><span>Всего</span><strong id="total">—</strong></article>
+      <article class="stat-card"><span>Новые</span><strong id="new">—</strong></article>
+      <article class="stat-card"><span>В работе</span><strong id="in-progress">—</strong></article>
+      <article class="stat-card"><span>Решённые</span><strong id="resolved">—</strong></article>
+    </section>
+
+    <section class="panel">
+      <div class="panel-heading">
+        <h2>Заявки</h2>
+        <label>Статус
+          <select id="status-filter">
+            <option value="">Все</option>
+            <option value="new">Новые</option>
+            <option value="in_progress">В работе</option>
+            <option value="resolved">Решённые</option>
+            <option value="rejected">Отклонённые</option>
+          </select>
+        </label>
+      </div>
+      <div id="error" class="error" hidden></div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr><th>ID</th><th>Название</th><th>Адрес</th><th>Статус</th><th>Дата</th><th></th></tr>
+          </thead>
+          <tbody id="reports-body"></tbody>
+        </table>
+      </div>
     </section>
   </main>
+
+  <dialog id="details-dialog">
+    <article>
+      <button id="close-dialog" class="dialog-close" aria-label="Закрыть">×</button>
+      <p class="eyebrow">ЗАЯВКА</p>
+      <h2 id="detail-title">—</h2>
+      <dl id="detail-list"></dl>
+      <div id="detail-photos" class="detail-photos"></div>
+    </article>
+  </dialog>
+
   <script src="/static/admin.js" defer></script>
 </body>
 </html>
