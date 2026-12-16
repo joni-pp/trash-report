@@ -39,3 +39,30 @@ class ReportRead(ReportCreate):
     created_at: datetime
     updated_at: datetime
     photo_paths: list[str] = Field(default_factory=list)
+
+
+class AdminReportItem(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    title: str
+    description: str
+    address: str
+    latitude: float
+    longitude: float
+    photo_paths: list[str] = Field(default_factory=list)
+    status: ReportStatus
+    user_id: int | None
+    created_at: datetime
+    updated_at: datetime
+
+
+class AdminReportDetail(AdminReportItem):
+    pass
+
+
+class AdminStats(BaseModel):
+    total: int
+    new: int
+    in_progress: int
+    resolved: int
