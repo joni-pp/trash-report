@@ -22,7 +22,7 @@ def save_processed_image(
     if not content:
         raise ImageProcessingError("Файл изображения пуст")
     if len(content) > max_bytes:
-        raise ImageProcessingError("Размер изображения превышает допустимый лимит")
+        raise ImageProcessingError("Размер одного файла не должен превышать 10 МБ")
 
     try:
         with Image.open(BytesIO(content)) as image:
@@ -30,7 +30,7 @@ def save_processed_image(
 
         with Image.open(BytesIO(content)) as image:
             if image.format not in ALLOWED_FORMATS:
-                raise ImageProcessingError("Поддерживаются только JPEG, PNG и WEBP")
+                raise ImageProcessingError("Поддерживаются только JPG, JPEG, PNG и WEBP")
 
             image = ImageOps.exif_transpose(image).convert("RGB")
             image.thumbnail(MAX_IMAGE_SIZE, Image.Resampling.LANCZOS)
@@ -41,6 +41,6 @@ def save_processed_image(
             image.save(destination, format="JPEG", quality=85, optimize=True)
             return filename
     except UnidentifiedImageError as exc:
-        raise ImageProcessingError("Файл не является корректным изображением") from exc
+        raise ImageProcessingError("Поддерживаются только JPG, JPEG, PNG и WEBP") from exc
     except OSError as exc:
         raise ImageProcessingError("Не удалось обработать изображение") from exc
