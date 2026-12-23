@@ -1,8 +1,9 @@
 from pathlib import Path
 
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
+from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from sqlalchemy import text
 from sqlalchemy.exc import SQLAlchemyError
@@ -35,6 +36,28 @@ app.mount("/static", StaticFiles(directory=FRONTEND_DIR), name="static")
 app.mount("/uploads", StaticFiles(directory=UPLOADS_DIR), name="uploads")
 app.include_router(reports_router)
 app.include_router(admin_router)
+
+
+def _validation_message(exc: RequestValidationError) -> str:
+    for error in exc.errors():
+        location = error.get("loc", ())
+        field = location[-1] if location else None
+        if field in {"latitude", "longitude"}:
+            return "Выберите место на карте"
+        if field == "description":
+            return "Введите описание проблемы"
+        if field == "files":
+            return "Добавьте хотя бы одну фотографию"
+        if field == "address":
+            return "Укажите корректный адрес"
+        if field == "title":
+            return "Укажите корректное название заявки"
+    return "Проверьте введённые данные"
+
+
+@app.exception_handler(RequestValidationError)
+async def validation_exception_handler(request: Request, exc: RequestValidationError) -> JSONResponse:
+    return JSONResponse(status_code=422, content={"detail": _validation_message(exc)})
 
 
 @app.get("/", include_in_schema=False)
