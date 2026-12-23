@@ -354,3 +354,109 @@ def test_project_files_exist():
         root / "frontend" / "admin.js",
     ]
     assert all(path.is_file() for path in required)
+
+
+def test_block10_backend_validation_messages_and_boundaries():
+    engine = make_test_engine()
+    Base.metadata.create_all(engine)
+    session = Session(engine)
+    app.dependency_overrides[get_db] = lambda: session
+    client = TestClient(app)
+
+    try:
+        valid_payload = {
+            "title": "Проверка валидации",
+            "description": "Описание проблемы содержит минимум десять символов.",
+            "address": "ул. Тестовая, 10",
+            "latitude": 90,
+            "longitude": -180,
+        }
+
+        valid = client.post("/api/reports", json=valid_payload)
+        assert valid.status_code == 201
+        report_id = valid.json()["id"]
+
+        invalid_coordinates = valid_payload | {"latitude": 90.01}
+        response = client.post("/api/reports", json=invalid_coordinates)
+        assert response.status_code == 422
+        assert response.json()["detail"] == "Выберите место на карте"
+
+        missing_coordinates = valid_payload.copy()
+        missing_coordinates.pop("latitude")
+        response = client.post("/api/reports", json=missing_coordinates)
+        assert response.status_code == 422
+        assert response.json()["detail"] == "Выберите место на карте"
+
+        short_description = valid_payload | {"description": "коротко"}
+        response = client.post("/api/reports", json=short_description)
+        assert response.status_code == 422
+        assert response.json()["detail"] == "Введите описание проблемы"
+
+        long_description = valid_payload | {"description": "x" * 2001}
+        response = client.post("/api/reports", json=long_description)
+        assert response.status_code == 422
+        assert response.json()["detail"] == "Введите описание проблемы"
+
+        response = client.post(
+            f"/api/reports/{report_id}/photos",
+            files=[],
+        )
+        assert response.status_code == 422
+        assert response.json()["detail"] == "Добавьте хотя бы одну фотографию"
+
+        too_many_files = [
+            ("files", (f"{index}.png", make_image_bytes(), "image/png"))
+            for index in range(6)
+        ]
+        response = client.post(
+            f"/api/reports/{report_id}/photos",
+            files=too_many_files,
+        )
+        assert response.status_code == 400
+        assert response.json()["detail"] == "Можно загрузить максимум 5 фотографий"
+
+        oversized = client.post(
+            f"/api/reports/{report_id}/photos",
+            files={
+                "files": (
+                    "large.jpg",
+                    b"x" * (10 * 1024 * 1024 + 1),
+                    "image/jpeg",
+                )
+            },
+        )
+        assert oversized.status_code == 400
+        assert oversized.json()["detail"] == "Размер изображения превышает допустимый лимит"
+
+        unsupported = client.post(
+            f"/api/reports/{report_id}/photos",
+            files={
+                "files": (
+                    "document.txt",
+                    b"plain text",
+                    "text/plain",
+                )
+            },
+        )
+        assert unsupported.status_code == 400
+        assert unsupported.json()["detail"] == "Файл не является корректным изображением"
+    finally:
+        app.dependency_overrides.pop(get_db, None)
+        session.close()
+
+
+def test_block10_frontend_validation_rules_are_present():
+    root = Path(__file__).resolve().parents[1]
+    app_js = (root / "frontend" / "app.js").read_text(encoding="utf-8")
+    index_html = (root / "frontend" / "index.html").read_text(encoding="utf-8")
+
+    assert "Выберите место на карте" in app_js
+    assert "Введите описание проблемы" in app_js
+    assert "Добавьте хотя бы одну фотографию" in app_js
+    assert "Можно загрузить максимум 5 фотографий" in app_js
+    assert "Размер одного файла не должен превышать 10 МБ" in app_js
+    assert "Поддерживаются только JPG, JPEG, PNG и WEBP" in app_js
+    assert "latitude < -90" in app_js
+    assert "longitude > 180" in app_js
+    assert 'maxlength="2000"' in index_html
+    assert 'accept="image/jpeg,image/png,image/webp"' in index_html
