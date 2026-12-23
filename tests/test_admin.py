@@ -100,8 +100,14 @@ def test_update_report_status(client):
     assert filtered.json()[0]["id"] == 1
 
 
-def test_update_report_status_rejects_missing_report(client):
-    response = client.patch("/api/reports/999/status", json={"status": "resolved"})
+def test_admin_update_report_status(client):
+    response = client.patch("/api/admin/reports/1/status", json={"status": "resolved"})
+    assert response.status_code == 200
+    assert response.json()["status"] == "resolved"
+
+
+def test_admin_update_report_status_rejects_missing_report(client):
+    response = client.patch("/api/admin/reports/999/status", json={"status": "resolved"})
     assert response.status_code == 404
 
 
