@@ -13,6 +13,7 @@ def test_admin_page_contains_block9_controls():
     assert 'id="save-status"' in html
     assert 'id="detail-map"' in html
     assert 'id="photo-dialog"' in html
+    assert 'id="admin-map"' in html
     assert "leaflet/1.9.4" in html
 
 
@@ -26,4 +27,8 @@ def test_admin_script_contains_management_flow():
     assert "/status" in js
     assert "detail-status" in js
     assert "openPhoto" in js
+    assert "renderAdminMap" in js
+    assert "status-filter" in js
+    assert "noWrap: true" in js
+    assert "maxBounds" in js
     assert "refresh()" in js
