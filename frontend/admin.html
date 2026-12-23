@@ -6,9 +6,7 @@
   <title>Администрирование — Trash Report</title>
   <link
     rel="stylesheet"
-    href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css"
-    integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY="
-    crossorigin=""
+    href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css"
   >
   <link rel="stylesheet" href="/static/styles.css">
 </head>
@@ -63,6 +61,16 @@
       <dl id="detail-list"></dl>
 
       <div class="detail-actions">
+        <label class="status-control">
+          <span>Статус</span>
+          <select id="detail-status">
+            <option value="new">Новая</option>
+            <option value="in_progress">В работе</option>
+            <option value="resolved">Решённая</option>
+            <option value="rejected">Отклонённая</option>
+          </select>
+        </label>
+        <button id="save-status" class="button button-primary" type="button">Сохранить статус</button>
         <button id="show-on-map" class="button button-secondary" type="button">Показать на карте</button>
         <button id="delete-report" class="button button-danger" type="button">Удалить заявку</button>
       </div>
@@ -78,9 +86,7 @@
   </dialog>
 
   <script
-    src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"
-    integrity="sha256-20nQCchB9coq0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo="
-    crossorigin=""
+    src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js"
   ></script>
   <script src="/static/admin.js" defer></script>
 </body>
