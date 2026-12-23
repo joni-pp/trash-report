@@ -1,1 +1,24 @@
-from pathlib import Path\n\n\nROOT = Path(__file__).resolve().parents[1]\nADMIN_HTML = ROOT / "frontend" / "admin.html"\nADMIN_JS = ROOT / "frontend" / "admin.js"\n\n\ndef test_admin_page_contains_block9_controls():\n    html = ADMIN_HTML.read_text(encoding="utf-8")\n    assert 'id="show-on-map"' in html\n    assert 'id="delete-report"' in html\n    assert 'id="detail-map"' in html\n    assert 'id="photo-dialog"' in html\n    assert "leaflet@1.9.4" in html\n\n\ndef test_admin_script_contains_management_flow():\n    js = ADMIN_JS.read_text(encoding="utf-8")\n    assert "/api/reports/" in js\n    assert 'method: "DELETE"' in js\n    assert "window.confirm" in js\n    assert "showReportOnMap" in js\n    assert "openPhoto" in js\n    assert "refresh()" in js\n
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+ADMIN_HTML = ROOT / "frontend" / "admin.html"
+ADMIN_JS = ROOT / "frontend" / "admin.js"
+
+
+def test_admin_page_contains_block9_controls():
+    html = ADMIN_HTML.read_text(encoding="utf-8")
+    assert 'id="show-on-map"' in html
+    assert 'id="delete-report"' in html
+    assert 'id="detail-map"' in html
+    assert 'id="photo-dialog"' in html
+    assert "leaflet@1.9.4" in html
+
+
+def test_admin_script_contains_management_flow():
+    js = ADMIN_JS.read_text(encoding="utf-8")
+    assert "/api/reports/" in js
+    assert 'method: "DELETE"' in js
+    assert "window.confirm" in js
+    assert "showReportOnMap" in js
+    assert "openPhoto" in js
+    assert "refresh()" in js
