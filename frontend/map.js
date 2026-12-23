@@ -128,10 +128,18 @@ function initializeMap() {
 
   reportMap = L.map(mapElement).setView(DEFAULT_MAP_CENTER, DEFAULT_MAP_ZOOM);
 
-  L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+  const tileLayer = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
     maxZoom: 19,
+    subdomains: ['a', 'b', 'c'],
     attribution: '&copy; OpenStreetMap contributors'
   }).addTo(reportMap);
+
+  tileLayer.on('tileerror', () => {
+    setLocationMessage(
+      'Не удалось загрузить карту. Проверьте подключение к интернету и обновите страницу.',
+      'error'
+    );
+  });
 
   reportMap.on('click', (event) => {
     setSelectedLocation(
