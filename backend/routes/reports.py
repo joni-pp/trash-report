@@ -117,8 +117,10 @@ async def upload_report_photos(
     if report is None:
         raise HTTPException(status_code=404, detail="Сообщение не найдено")
 
-    if not 1 <= len(files) <= 5:
-        raise HTTPException(status_code=400, detail="Можно загрузить от 1 до 5 фотографий")
+    if len(files) > 5:
+        raise HTTPException(status_code=400, detail="Можно загрузить максимум 5 фотографий")
+    if len(files) == 0:
+        raise HTTPException(status_code=400, detail="Добавьте хотя бы одну фотографию")
     if len(report.photos) + len(files) > 5:
         raise HTTPException(status_code=400, detail="У сообщения может быть не более 5 фотографий")
 
