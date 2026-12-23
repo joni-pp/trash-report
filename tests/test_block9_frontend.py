@@ -13,12 +13,12 @@ def test_admin_page_contains_block9_controls():
     assert 'id="save-status"' in html
     assert 'id="detail-map"' in html
     assert 'id="photo-dialog"' in html
-    assert "leaflet@1.9.4" in html
+    assert "leaflet/1.9.4" in html
 
 
 def test_admin_script_contains_management_flow():
     js = ADMIN_JS.read_text(encoding="utf-8")
-    assert "/api/reports/" in js
+    assert "/api/admin/reports/" in js
     assert 'method: "DELETE"' in js
     assert "window.confirm" in js
     assert "showReportOnMap" in js
