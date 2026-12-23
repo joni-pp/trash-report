@@ -167,8 +167,6 @@ async function openDetails(id) {
       <dt>Дата изменения</dt><dd>${formatDate(report.updated_at)}</dd>`;
 
     renderPhotos(report.photo_paths);
-    initializeDetailMap();
-    window.setTimeout(() => showReportOnMap(report), 50);
     $("details-dialog").showModal();
     window.setTimeout(() => showReportOnMap(report), 100);
   } catch (error) {
