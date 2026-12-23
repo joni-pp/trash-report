@@ -89,6 +89,22 @@ def test_report_filter(client):
     assert response.json()[0]["status"] == "resolved"
 
 
+def test_update_report_status(client):
+    response = client.patch("/api/reports/1/status", json={"status": "in_progress"})
+    assert response.status_code == 200
+    assert response.json()["status"] == "in_progress"
+
+    filtered = client.get("/api/admin/reports?status=in_progress")
+    assert filtered.status_code == 200
+    assert len(filtered.json()) == 1
+    assert filtered.json()[0]["id"] == 1
+
+
+def test_update_report_status_rejects_missing_report(client):
+    response = client.patch("/api/reports/999/status", json={"status": "resolved"})
+    assert response.status_code == 404
+
+
 def test_report_details_and_404(client):
     response = client.get("/api/admin/reports/1")
     assert response.status_code == 200
