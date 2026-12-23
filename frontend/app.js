@@ -73,18 +73,27 @@ function renderPhotoPreview() {
 }
 
 function validatePhotos(files) {
-  if (files.length < 1 || files.length > MAX_PHOTOS) {
-    return 'Нужно выбрать от 1 до 5 фотографий.';
+  if (files.length === 0) {
+    return 'Добавьте хотя бы одну фотографию';
   }
+
+  if (files.length > MAX_PHOTOS) {
+    return 'Можно загрузить максимум 5 фотографий';
+  }
+
+  const allowedTypes = ['image/jpeg', 'image/png', 'image/webp'];
+  const allowedExtensions = ['jpg', 'jpeg', 'png', 'webp'];
 
   for (const file of files) {
     if (file.size > MAX_IMAGE_BYTES) {
-      return 'Фотография "' + file.name + '" превышает размер 10 МБ.';
+      return 'Размер одного файла не должен превышать 10 МБ';
     }
 
-    const allowed = ['image/jpeg', 'image/png', 'image/webp'];
-    if (!allowed.includes(file.type)) {
-      return 'Фотография "' + file.name + '" имеет неподдерживаемый формат.';
+    const extension = file.name.includes('.')
+      ? file.name.split('.').pop().toLowerCase()
+      : '';
+    if (!allowedTypes.includes(file.type) && !allowedExtensions.includes(extension)) {
+      return 'Поддерживаются только JPG, JPEG, PNG и WEBP';
     }
   }
 
@@ -108,14 +117,16 @@ async function submitReport(event) {
 
   const text = description.value.trim();
   if (text.length < 10 || text.length > 2000) {
-    showFormMessage('Описание должно содержать от 10 до 2000 символов.', 'error');
+    showFormMessage('Введите описание проблемы', 'error');
     description.focus();
     return;
   }
 
   const location = getLocation();
-  if (!location) {
-    showFormMessage('Укажите место на карте или определите его автоматически.', 'error');
+  if (!location || !Number.isFinite(location.latitude) || !Number.isFinite(location.longitude)
+      || location.latitude < -90 || location.latitude > 90
+      || location.longitude < -180 || location.longitude > 180) {
+    showFormMessage('Выберите место на карте', 'error');
     return;
   }
 
