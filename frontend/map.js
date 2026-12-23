@@ -126,10 +126,15 @@ function initializeMap() {
     return;
   }
 
-  reportMap = L.map(mapElement).setView(DEFAULT_MAP_CENTER, DEFAULT_MAP_ZOOM);
+  reportMap = L.map(mapElement, {
+    worldCopyJump: false,
+    maxBounds: [[-90, -180], [90, 180]],
+    maxBoundsViscosity: 1.0
+  }).setView(DEFAULT_MAP_CENTER, DEFAULT_MAP_ZOOM);
 
   const tileLayer = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
     maxZoom: 19,
+    noWrap: true,
     attribution: '&copy; OpenStreetMap contributors'
   }).addTo(reportMap);
 
