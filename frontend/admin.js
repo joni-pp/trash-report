@@ -1,6 +1,8 @@
-const API = window.TRASH_REPORT_API || "";
-
 const $ = (id) => document.getElementById(id);
+
+let detailMap = null;
+let detailMarker = null;
+let activeReportId = null;
 
 function showError(message) {
   $("error").textContent = message;
@@ -43,9 +45,22 @@ async function loadStats() {
   $("resolved").textContent = data.resolved;
 }
 
+function escapeHtml(value) {
+  const div = document.createElement("div");
+  div.textContent = value ?? "";
+  return div.innerHTML;
+}
+
 function renderReports(reports) {
   const body = $("reports-body");
   body.replaceChildren();
+
+  if (!reports.length) {
+    const row = document.createElement("tr");
+    row.innerHTML = '<td colspan="6" class="empty-state">Заявок нет.</td>';
+    body.appendChild(row);
+    return;
+  }
 
   for (const report of reports) {
     const row = document.createElement("tr");
@@ -64,21 +79,83 @@ function renderReports(reports) {
   });
 }
 
-function escapeHtml(value) {
-  const div = document.createElement("div");
-  div.textContent = value ?? "";
-  return div.innerHTML;
-}
-
 async function loadReports() {
   const status = $("status-filter").value;
   const query = status ? `?status=${encodeURIComponent(status)}` : "";
   renderReports(await request(`/api/admin/reports${query}`));
 }
 
+function initializeDetailMap() {
+  if (detailMap || typeof L === "undefined") return;
+  detailMap = L.map("detail-map", { zoomControl: true }).setView([55.751, 37.618], 10);
+  L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+    maxZoom: 19,
+    attribution: "&copy; OpenStreetMap contributors"
+  }).addTo(detailMap);
+}
+
+function showReportOnMap(report) {
+  initializeDetailMap();
+  if (!detailMap) {
+    showError("Карта недоступна.");
+    return;
+  }
+
+  const coordinates = [Number(report.latitude), Number(report.longitude)];
+  if (!coordinates.every(Number.isFinite)) {
+    showError("У заявки некорректные координаты.");
+    return;
+  }
+
+  if (!detailMarker) {
+    detailMarker = L.marker(coordinates).addTo(detailMap);
+  } else {
+    detailMarker.setLatLng(coordinates);
+  }
+
+  detailMarker.bindPopup(
+    `<strong>Заявка #${report.id}</strong><br>${escapeHtml(report.address)}`
+  ).openPopup();
+
+  detailMap.setView(coordinates, 16);
+  window.setTimeout(() => detailMap.invalidateSize(), 50);
+}
+
+function renderPhotos(paths) {
+  const photos = $("detail-photos");
+  photos.replaceChildren();
+
+  for (const path of paths || []) {
+    const image = document.createElement("img");
+    image.src = photoUrl(path);
+    image.alt = "Фотография заявки";
+    image.loading = "lazy";
+    image.tabIndex = 0;
+    image.addEventListener("click", () => openPhoto(path));
+    image.addEventListener("keydown", (event) => {
+      if (event.key === "Enter" || event.key === " ") {
+        event.preventDefault();
+        openPhoto(path);
+      }
+    });
+    photos.appendChild(image);
+  }
+
+  if (!paths?.length) {
+    photos.innerHTML = '<p class="empty-state">Фотографии отсутствуют.</p>';
+  }
+}
+
+function openPhoto(path) {
+  $("full-photo").src = photoUrl(path);
+  $("photo-dialog").showModal();
+}
+
 async function openDetails(id) {
   try {
     const report = await request(`/api/admin/reports/${id}`);
+    activeReportId = report.id;
+
     $("detail-title").textContent = `Заявка #${report.id}: ${report.title}`;
     $("detail-list").innerHTML = `
       <dt>Описание</dt><dd>${escapeHtml(report.description)}</dd>
@@ -89,20 +166,33 @@ async function openDetails(id) {
       <dt>Дата создания</dt><dd>${formatDate(report.created_at)}</dd>
       <dt>Дата изменения</dt><dd>${formatDate(report.updated_at)}</dd>`;
 
-    const photos = $("detail-photos");
-    photos.replaceChildren();
-    for (const path of report.photo_paths || []) {
-      const image = document.createElement("img");
-      image.src = photoUrl(path);
-      image.alt = "Фотография заявки";
-      image.loading = "lazy";
-      photos.appendChild(image);
-    }
-
+    renderPhotos(report.photo_paths);
+    initializeDetailMap();
+    window.setTimeout(() => showReportOnMap(report), 50);
     $("details-dialog").showModal();
+    window.setTimeout(() => showReportOnMap(report), 100);
   } catch (error) {
     showError(`Не удалось загрузить заявку: ${error.message}`);
   }
+}
+
+async function deleteActiveReport() {
+  if (!activeReportId) return;
+
+  const confirmed = window.confirm(
+    `Удалить заявку #${activeReportId}? Будут удалены связанные фотографии и записи о них.`
+  );
+  if (!confirmed) return;
+
+  const reportId = activeReportId;
+  const response = await fetch(`/api/reports/${reportId}`, { method: "DELETE" });
+  if (!response.ok) {
+    throw new Error(`HTTP ${response.status}`);
+  }
+
+  activeReportId = null;
+  $("details-dialog").close();
+  await refresh();
 }
 
 async function refresh() {
@@ -115,9 +205,29 @@ async function refresh() {
 }
 
 $("refresh").addEventListener("click", refresh);
-$("status-filter").addEventListener("change", () => loadReports().catch((error) => showError(error.message)));
+$("status-filter").addEventListener("change", () => {
+  loadReports().catch((error) => showError(error.message));
+});
 $("close-dialog").addEventListener("click", () => $("details-dialog").close());
+$("delete-report").addEventListener("click", () => {
+  deleteActiveReport().catch((error) => showError(`Не удалось удалить заявку: ${error.message}`));
+});
+$("show-on-map").addEventListener("click", async () => {
+  if (!activeReportId) return;
+  try {
+    const report = await request(`/api/admin/reports/${activeReportId}`);
+    showReportOnMap(report);
+  } catch (error) {
+    showError(`Не удалось показать заявку на карте: ${error.message}`);
+  }
+});
+
 $("details-dialog").addEventListener("click", (event) => {
   if (event.target === $("details-dialog")) $("details-dialog").close();
 });
+$("photo-dialog").addEventListener("click", (event) => {
+  if (event.target === $("photo-dialog")) $("photo-dialog").close();
+});
+$("close-photo-dialog").addEventListener("click", () => $("photo-dialog").close());
+
 refresh();
