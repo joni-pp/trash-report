@@ -134,7 +134,7 @@ function showReportOnMap(report) {
   ).openPopup();
 
   detailMap.setView(coordinates, 16);
-  window.setTimeout(() => detailMap.invalidateSize(), 50);
+  window.setTimeout(() => detailMap.invalidateSize(true), 100);
 }
 
 function renderPhotos(paths) {
@@ -185,7 +185,7 @@ async function openDetails(id) {
 
     renderPhotos(report.photo_paths);
     $("details-dialog").showModal();
-    window.setTimeout(() => showReportOnMap(report), 100);
+    window.setTimeout(() => showReportOnMap(report), 150);
   } catch (error) {
     showError(`Не удалось загрузить заявку: ${error.message}`);
   }
@@ -199,7 +199,7 @@ async function updateActiveStatus() {
   button.disabled = true;
 
   try {
-    const report = await request(`/api/reports/${activeReportId}/status`, {
+    const report = await request(`/api/admin/reports/${activeReportId}/status`, {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ status })
