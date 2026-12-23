@@ -15,11 +15,14 @@ BASE_DIR = Path(__file__).resolve().parents[2]
 UPLOADS_DIR = BASE_DIR / "uploads"
 
 
+def _get_uploaded_file(photo_path: str) -> Path:
+    return UPLOADS_DIR / Path(photo_path).name
+
+
 def _delete_report_files(report: Report) -> None:
-    paths = report.photo_paths
-    for photo_path in paths:
-        photo_file = BASE_DIR / photo_path.lstrip("/")
-        if photo_file.is_file() and photo_file.parent == UPLOADS_DIR:
+    for photo_path in report.photo_paths:
+        photo_file = _get_uploaded_file(photo_path)
+        if photo_file.is_file():
             photo_file.unlink()
 
 
@@ -97,8 +100,8 @@ async def upload_report_photo(
     db.refresh(report)
 
     if old_photo:
-        old_file = BASE_DIR / old_photo.lstrip("/")
-        if old_file.is_file() and old_file.parent == UPLOADS_DIR:
+        old_file = _get_uploaded_file(old_photo)
+        if old_file.is_file():
             old_file.unlink()
 
     return report
