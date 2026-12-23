@@ -8,7 +8,7 @@ from sqlalchemy.pool import StaticPool
 
 from backend.database import Base, get_db
 from backend.main import app
-from backend.models import Report
+from backend.models import Report, ReportPhoto
 
 
 @pytest.fixture()
@@ -96,3 +96,36 @@ def test_report_details_and_404(client):
 
     missing = client.get("/api/admin/reports/999")
     assert missing.status_code == 404
+
+
+def test_delete_report_removes_related_photos_and_files(client, tmp_path, monkeypatch):
+    from backend.routes import reports as reports_routes
+
+    uploads_dir = tmp_path / "uploads"
+    uploads_dir.mkdir()
+    monkeypatch.setattr(reports_routes, "BASE_DIR", tmp_path)
+    monkeypatch.setattr(reports_routes, "UPLOADS_DIR", uploads_dir)
+
+    legacy = uploads_dir / "legacy.jpg"
+    extra = uploads_dir / "extra.jpg"
+    legacy.write_bytes(b"legacy")
+    extra.write_bytes(b"extra")
+
+    from backend.database import get_db
+    db_override = app.dependency_overrides[get_db]
+    db = db_override().__next__()
+    report = db.get(Report, 1)
+    report.photo_path = "/uploads/legacy.jpg"
+    report.photos.append(ReportPhoto(path="/uploads/extra.jpg"))
+    db.commit()
+    db.close()
+
+    response = client.delete("/api/reports/1")
+    assert response.status_code == 204
+    assert not legacy.exists()
+    assert not extra.exists()
+    assert client.get("/api/admin/reports/1").status_code == 404
+
+    remaining = client.get("/api/admin/reports")
+    assert remaining.status_code == 200
+    assert [item["id"] for item in remaining.json()] == [2]
