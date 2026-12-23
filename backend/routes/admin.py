@@ -6,7 +6,7 @@ from sqlalchemy.orm import Session
 
 from ..database import get_db
 from ..models import Report
-from ..schemas import AdminReportDetail, AdminReportItem, AdminStats
+from ..schemas import AdminReportDetail, AdminReportItem, AdminStats, ReportStatusUpdate
 
 router = APIRouter(prefix="/api/admin", tags=["admin"])
 
@@ -46,4 +46,20 @@ def get_report(report_id: int, db: Session = Depends(get_db)) -> AdminReportDeta
     report = db.get(Report, report_id)
     if report is None:
         raise HTTPException(status_code=404, detail="Заявка не найдена")
+    return AdminReportDetail.model_validate(report)
+
+
+@router.patch("/reports/{report_id}/status", response_model=AdminReportDetail)
+def update_report_status(
+    report_id: int,
+    payload: ReportStatusUpdate,
+    db: Session = Depends(get_db),
+) -> AdminReportDetail:
+    report = db.get(Report, report_id)
+    if report is None:
+        raise HTTPException(status_code=404, detail="Заявка не найдена")
+
+    report.status = payload.status
+    db.commit()
+    db.refresh(report)
     return AdminReportDetail.model_validate(report)
