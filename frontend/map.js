@@ -128,9 +128,8 @@ function initializeMap() {
 
   reportMap = L.map(mapElement).setView(DEFAULT_MAP_CENTER, DEFAULT_MAP_ZOOM);
 
-  const tileLayer = L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+  const tileLayer = L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
     maxZoom: 19,
-    subdomains: ['a', 'b', 'c'],
     attribution: '&copy; OpenStreetMap contributors'
   }).addTo(reportMap);
 
