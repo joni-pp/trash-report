@@ -426,7 +426,7 @@ def test_block10_backend_validation_messages_and_boundaries():
             },
         )
         assert oversized.status_code == 400
-        assert oversized.json()["detail"] == "Размер изображения превышает допустимый лимит"
+        assert oversized.json()["detail"] == "Размер одного файла не должен превышать 10 МБ"
 
         unsupported = client.post(
             f"/api/reports/{report_id}/photos",
@@ -439,7 +439,7 @@ def test_block10_backend_validation_messages_and_boundaries():
             },
         )
         assert unsupported.status_code == 400
-        assert unsupported.json()["detail"] == "Файл не является корректным изображением"
+        assert unsupported.json()["detail"] == "Поддерживаются только JPG, JPEG, PNG и WEBP"
     finally:
         app.dependency_overrides.pop(get_db, None)
         session.close()
