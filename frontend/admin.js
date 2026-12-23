@@ -31,9 +31,19 @@ function photoUrl(path) {
   return path.startsWith("http") || path.startsWith("/") ? path : "/" + path;
 }
 
-async function request(path) {
-  const response = await fetch(path);
-  if (!response.ok) throw new Error(`HTTP ${response.status}`);
+async function request(path, options = {}) {
+  const response = await fetch(path, options);
+  if (!response.ok) {
+    let detail = `HTTP ${response.status}`;
+    try {
+      const data = await response.json();
+      if (data.detail) detail = data.detail;
+    } catch (_) {
+      // Keep the HTTP status when the response is not JSON.
+    }
+    throw new Error(detail);
+  }
+  if (response.status === 204) return null;
   return response.json();
 }
 
@@ -86,10 +96,16 @@ async function loadReports() {
 }
 
 function initializeDetailMap() {
-  if (detailMap || typeof L === "undefined") return;
+  if (detailMap) return;
+  if (typeof L === "undefined") {
+    showError("Библиотека карты не загрузилась. Обновите страницу.");
+    return;
+  }
+
   detailMap = L.map("detail-map", { zoomControl: true }).setView([55.751, 37.618], 10);
-  L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+  L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
     maxZoom: 19,
+    subdomains: ["a", "b", "c"],
     attribution: "&copy; OpenStreetMap contributors"
   }).addTo(detailMap);
 }
@@ -157,6 +173,7 @@ async function openDetails(id) {
     activeReportId = report.id;
 
     $("detail-title").textContent = `Заявка #${report.id}: ${report.title}`;
+    $("detail-status").value = report.status;
     $("detail-list").innerHTML = `
       <dt>Описание</dt><dd>${escapeHtml(report.description)}</dd>
       <dt>Адрес</dt><dd>${escapeHtml(report.address)}</dd>
@@ -171,6 +188,32 @@ async function openDetails(id) {
     window.setTimeout(() => showReportOnMap(report), 100);
   } catch (error) {
     showError(`Не удалось загрузить заявку: ${error.message}`);
+  }
+}
+
+async function updateActiveStatus() {
+  if (!activeReportId) return;
+
+  const status = $("detail-status").value;
+  const button = $("save-status");
+  button.disabled = true;
+
+  try {
+    const report = await request(`/api/reports/${activeReportId}/status`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ status })
+    });
+
+    $("detail-status").value = report.status;
+    await refresh();
+    $("detail-list").querySelector("dd:nth-of-type(4)").textContent = statusLabel(report.status);
+    showError("");
+    clearError();
+  } catch (error) {
+    showError(`Не удалось изменить статус: ${error.message}`);
+  } finally {
+    button.disabled = false;
   }
 }
 
@@ -207,6 +250,9 @@ $("status-filter").addEventListener("change", () => {
   loadReports().catch((error) => showError(error.message));
 });
 $("close-dialog").addEventListener("click", () => $("details-dialog").close());
+$("save-status").addEventListener("click", () => {
+  updateActiveStatus().catch((error) => showError(`Не удалось изменить статус: ${error.message}`));
+});
 $("delete-report").addEventListener("click", () => {
   deleteActiveReport().catch((error) => showError(`Не удалось удалить заявку: ${error.message}`));
 });
