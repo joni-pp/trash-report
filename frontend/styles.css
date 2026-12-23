@@ -106,3 +106,20 @@ dialog dd { margin: 0; white-space: pre-wrap; }
   dialog dl { grid-template-columns: 1fr; }
   .detail-photos { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
+
+
+/* Block 9 — report management */
+.button-danger { color: #fff; background: #b42318; }
+.detail-actions { display: flex; flex-wrap: wrap; gap: 10px; margin: 20px 0; }
+.detail-map { width: 100%; height: 320px; margin-bottom: 20px; overflow: hidden; border: 1px solid #cfd7e2; border-radius: 12px; }
+.detail-photos img { cursor: zoom-in; outline: none; }
+.detail-photos img:focus { box-shadow: 0 0 0 3px #8da7c7; }
+.empty-state { padding: 20px; color: #68778a; text-align: center; }
+.photo-dialog { width: min(1100px, calc(100% - 32px)); max-width: 1100px; padding: 16px; background: #172033; border-radius: 16px; }
+.photo-dialog::backdrop { background: rgba(0,0,0,.75); }
+.photo-dialog img { display: block; width: 100%; max-height: 85vh; object-fit: contain; }
+.photo-dialog .dialog-close { color: #fff; }
+@media (max-width: 640px) {
+  .detail-actions .button { width: 100%; }
+  .detail-map { height: 280px; }
+}
