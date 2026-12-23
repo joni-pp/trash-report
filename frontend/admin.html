@@ -21,36 +21,51 @@
       <button id="refresh" class="button button-primary">Обновить</button>
     </header>
 
-    <section class="stats" aria-label="Статистика заявок">
-      <article class="stat-card"><span>Всего</span><strong id="total">—</strong></article>
-      <article class="stat-card"><span>Новые</span><strong id="new">—</strong></article>
-      <article class="stat-card"><span>В работе</span><strong id="in-progress">—</strong></article>
-      <article class="stat-card"><span>Решённые</span><strong id="resolved">—</strong></article>
-    </section>
+    <div class="admin-layout">
+      <section class="admin-sidebar">
+        <section class="stats" aria-label="Статистика заявок">
+          <article class="stat-card"><span>Всего</span><strong id="total">—</strong></article>
+          <article class="stat-card"><span>Новые</span><strong id="new">—</strong></article>
+          <article class="stat-card"><span>В работе</span><strong id="in-progress">—</strong></article>
+          <article class="stat-card"><span>Решённые</span><strong id="resolved">—</strong></article>
+        </section>
 
-    <section class="panel">
-      <div class="panel-heading">
-        <h2>Заявки</h2>
-        <label>Статус
-          <select id="status-filter">
-            <option value="">Все</option>
-            <option value="new">Новые</option>
-            <option value="in_progress">В работе</option>
-            <option value="resolved">Решённые</option>
-            <option value="rejected">Отклонённые</option>
-          </select>
-        </label>
-      </div>
-      <div id="error" class="error" hidden></div>
-      <div class="table-wrap">
-        <table>
-          <thead>
-            <tr><th>ID</th><th>Название</th><th>Адрес</th><th>Статус</th><th>Дата</th><th></th></tr>
-          </thead>
-          <tbody id="reports-body"></tbody>
-        </table>
-      </div>
-    </section>
+        <section class="panel">
+          <div class="panel-heading">
+            <h2>Заявки</h2>
+            <label>Статус
+              <select id="status-filter">
+                <option value="">Все</option>
+                <option value="new">Новые</option>
+                <option value="in_progress">В работе</option>
+                <option value="resolved">Решённые</option>
+                <option value="rejected">Отклонённые</option>
+              </select>
+            </label>
+          </div>
+          <div id="error" class="error" hidden></div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr><th>ID</th><th>Название</th><th>Адрес</th><th>Статус</th><th>Дата</th><th></th></tr>
+              </thead>
+              <tbody id="reports-body"></tbody>
+            </table>
+          </div>
+        </section>
+      </section>
+
+      <aside class="admin-map-panel">
+        <div class="admin-map-heading">
+          <div>
+            <h2>Карта заявок</h2>
+            <p class="muted">На карте отображаются заявки, соответствующие выбранному фильтру.</p>
+          </div>
+          <span id="map-report-count" class="map-report-count">— заявок</span>
+        </div>
+        <div id="admin-map" class="admin-map" aria-label="Карта всех заявок"></div>
+      </aside>
+    </div>
   </main>
 
   <dialog id="details-dialog">
@@ -88,6 +103,6 @@
   <script
     src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js"
   ></script>
-  <script src="/static/admin.js?v=2" defer></script>
+  <script src="/static/admin.js?v=3" defer></script>
 </body>
 </html>
