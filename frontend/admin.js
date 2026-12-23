@@ -1,8 +1,14 @@
 const $ = (id) => document.getElementById(id);
 
+let adminMap = null;
+let adminMarkers = null;
 let detailMap = null;
 let detailMarker = null;
 let activeReportId = null;
+
+const WORLD_BOUNDS = [[-90, -180], [90, 180]];
+const DEFAULT_MAP_CENTER = [55.751, 37.618];
+const DEFAULT_MAP_ZOOM = 10;
 
 function showError(message) {
   $("error").textContent = message;
@@ -61,6 +67,67 @@ function escapeHtml(value) {
   return div.innerHTML;
 }
 
+function initializeAdminMap() {
+  if (adminMap) return;
+  if (typeof L === "undefined") {
+    showError("Библиотека карты не загрузилась. Обновите страницу.");
+    return;
+  }
+
+  adminMap = L.map("admin-map", {
+    zoomControl: true,
+    worldCopyJump: false,
+    maxBounds: WORLD_BOUNDS,
+    maxBoundsViscosity: 1.0
+  }).setView(DEFAULT_MAP_CENTER, DEFAULT_MAP_ZOOM);
+
+  L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
+    maxZoom: 19,
+    noWrap: true,
+    attribution: "&copy; OpenStreetMap contributors"
+  }).addTo(adminMap);
+
+  adminMarkers = L.layerGroup().addTo(adminMap);
+  window.setTimeout(() => adminMap.invalidateSize(true), 100);
+}
+
+function renderAdminMap(reports) {
+  initializeAdminMap();
+  if (!adminMap || !adminMarkers) return;
+
+  adminMarkers.clearLayers();
+  const bounds = [];
+
+  for (const report of reports) {
+    const latitude = Number(report.latitude);
+    const longitude = Number(report.longitude);
+
+    if (!Number.isFinite(latitude) || !Number.isFinite(longitude)) continue;
+
+    const marker = L.marker([latitude, longitude]);
+    marker.bindPopup(
+      `<strong>Заявка #${report.id}</strong><br>` +
+      `${escapeHtml(report.title)}<br>` +
+      `<span>${escapeHtml(report.address)}</span><br>` +
+      `<span>Статус: ${statusLabel(report.status)}</span>`
+    );
+    marker.addTo(adminMarkers);
+    bounds.push([latitude, longitude]);
+  }
+
+  $("map-report-count").textContent = `${reports.length} ${reports.length === 1 ? "заявка" : "заявок"}`;
+
+  if (bounds.length === 1) {
+    adminMap.setView(bounds[0], 15);
+  } else if (bounds.length > 1) {
+    adminMap.fitBounds(bounds, { padding: [30, 30], maxZoom: 15 });
+  } else {
+    adminMap.setView(DEFAULT_MAP_CENTER, DEFAULT_MAP_ZOOM);
+  }
+
+  window.setTimeout(() => adminMap.invalidateSize(true), 50);
+}
+
 function renderReports(reports) {
   const body = $("reports-body");
   body.replaceChildren();
@@ -91,8 +158,13 @@ function renderReports(reports) {
 
 async function loadReports() {
   const status = $("status-filter").value;
-  const query = status ? `?status=${encodeURIComponent(status)}` : "";
-  renderReports(await request(`/api/admin/reports${query}`));
+  const query = status
+    ? `?status=${encodeURIComponent(status)}&limit=100`
+    : "?limit=100";
+
+  const reports = await request(`/api/admin/reports${query}`);
+  renderReports(reports);
+  renderAdminMap(reports);
 }
 
 function initializeDetailMap() {
@@ -102,10 +174,16 @@ function initializeDetailMap() {
     return;
   }
 
-  detailMap = L.map("detail-map", { zoomControl: true }).setView([55.751, 37.618], 10);
-  L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+  detailMap = L.map("detail-map", {
+    zoomControl: true,
+    worldCopyJump: false,
+    maxBounds: WORLD_BOUNDS,
+    maxBoundsViscosity: 1.0
+  }).setView(DEFAULT_MAP_CENTER, DEFAULT_MAP_ZOOM);
+
+  L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", {
     maxZoom: 19,
-    subdomains: ["a", "b", "c"],
+    noWrap: true,
     attribution: "&copy; OpenStreetMap contributors"
   }).addTo(detailMap);
 }
@@ -208,7 +286,6 @@ async function updateActiveStatus() {
     $("detail-status").value = report.status;
     await refresh();
     $("detail-list").querySelector("dd:nth-of-type(4)").textContent = statusLabel(report.status);
-    showError("");
     clearError();
   } catch (error) {
     showError(`Не удалось изменить статус: ${error.message}`);
